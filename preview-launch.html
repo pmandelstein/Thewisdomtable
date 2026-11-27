@@ -174,7 +174,7 @@ footer a{color:var(--muted)}
 <script>
 const API_URL = "https://wisdomtable.pmandelstein.workers.dev";
 const MODEL = "claude-sonnet-4-6";
-const MAX_VOICES = 5;
+const MAX_VOICES = 10;
 
 const VOICE_ROLES = {
   "The Buddha":"Buddhism","Thích Nhất Hạnh":"Zen Buddhism","Rumi":"Sufi poet","Joseph Campbell":"Mythologist","Marcus Aurelius":"Stoic emperor",
@@ -364,7 +364,7 @@ Repeat this pair once per panelist, in the order given, with nothing else.`;
   let text='', entries=[];
   try{
     const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({model:MODEL,max_tokens:1600,stream:true,system,
+      body:JSON.stringify({model:MODEL,max_tokens:Math.min(4096,600+voices.length*340),stream:true,system,
         messages:[{role:'user',content:`Question: "${q}"\n\nPanelists: ${voices.join(', ')}`}]})});
     if(!r.ok || !r.body || !(r.headers.get('content-type')||'').includes('event-stream')){
       const d=await r.json();
