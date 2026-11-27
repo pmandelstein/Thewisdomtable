@@ -177,7 +177,7 @@ const MODEL = "claude-sonnet-4-6";
 const MAX_VOICES = 5;
 
 const VOICE_ROLES = {
-  "The Buddha":"Buddhism","Thích Nhất Hạnh":"Zen Buddhism","Rumi":"Sufi poet","Marcus Aurelius":"Stoic emperor",
+  "The Buddha":"Buddhism","Thích Nhất Hạnh":"Zen Buddhism","Rumi":"Sufi poet","Joseph Campbell":"Mythologist","Marcus Aurelius":"Stoic emperor",
   "Viktor Frankl":"Psychiatrist, survivor","Maya Angelou":"Poet","Socrates":"Philosopher","Laozi":"Taoism",
   "Confucius":"Confucianism","Epictetus":"Stoic teacher","Mary Oliver":"Poet","Carl Sagan":"Astronomer",
   "A Hospice Nurse":"Has sat with hundreds at the end","A Zen Monk":"Zen practice","Indigenous Elder":"Indigenous wisdom",
@@ -190,7 +190,7 @@ const VOICE_ROLES = {
   "Shakespeare":"Playwright","Abraham Lincoln":"President","A Farmer":"Fifty years on the land","Mister Rogers":"Children's television"
 };
 const ALL_VOICES = Object.keys(VOICE_ROLES);
-const SHOW_FIRST = 14;
+const SHOW_FIRST = 15;
 
 const THEMES = [
   {t:"Grief", q:"How do I go on after losing someone I love?", v:["Thích Nhất Hạnh","A Hospice Nurse","Rumi"]},
@@ -266,7 +266,7 @@ function addCustom(){
 }
 function surprise(){
   // A deliberately unlikely mix: one sage, one modern or everyday voice, one wildcard
-  const sages=["Socrates","The Buddha","Laozi","Confucius","Rumi","Marcus Aurelius","Hildegard von Bingen","Epicurus","Meister Eckhart","Rabbi Hillel"];
+  const sages=["Joseph Campbell","Socrates","The Buddha","Laozi","Confucius","Rumi","Marcus Aurelius","Hildegard von Bingen","Epicurus","Meister Eckhart","Rabbi Hillel"];
   const moderns=["Carl Sagan","Marie Curie","Albert Einstein","Maya Angelou","Mary Oliver","Viktor Frankl","Emily Dickinson","Harriet Tubman","Mister Rogers","Abraham Lincoln"];
   const wild=["A Five-Year-Old","A Bartender","Julia Child","Mark Twain","Your Grandmother","A Farmer","Benjamin Franklin","Leonardo da Vinci","Shakespeare","A Hospice Nurse"];
   const pick=a=>a[Math.floor(Math.random()*a.length)];
