@@ -49,6 +49,8 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:9px 15px;font-size:.92rem;transition:all .15s}
 .chip:active{transform:scale(.97)}
+.vgroup{margin-bottom:14px}
+.vgroup-label{font-family:var(--serif);font-style:italic;color:var(--ink);opacity:.85;font-size:1rem;margin:0 0 8px}
 .chip.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
 .theme{border-color:var(--gold);color:var(--gold)}
 .theme:hover{background:var(--gold-l)}
@@ -156,7 +158,7 @@ footer a{color:var(--muted)}
   <div class="chips" id="themes"></div>
 
   <div class="label">Who's at your table?</div>
-  <div class="chips" id="voices"></div>
+  <div id="voices"></div>
   <div class="voice-row">
     <input id="custom" placeholder="Add anyone — a poet, your grandmother…" maxlength="60">
     <button class="small-btn" id="addBtn">Add</button>
@@ -205,8 +207,26 @@ const VOICE_ROLES = {
   "Shunryu Suzuki":"Zen teacher","Jesus of Nazareth":"Teacher of Galilee","Mahatma Gandhi":"Nonviolence",
   "Martin Luther King Jr.":"Minister, civil rights","Carl Jung":"Psychologist","Kahlil Gibran":"Poet of The Prophet",
   "Zhuangzi":"Taoist sage","Montaigne":"Essayist","Ram Dass":"Spiritual teacher",
-  "A Midwife":"Has seen thousands of beginnings","A Grandfather":"Lived experience","A Teacher":"Thirty years in the classroom"
+  "A Midwife":"Has seen thousands of beginnings","A Grandfather":"Lived experience","A Teacher":"Thirty years in the classroom",
+  "Plato":"Philosopher","Aristotle":"Philosopher","Immanuel Kant":"Enlightenment philosopher","Baruch Spinoza":"Philosopher of God and nature",
+  "Søren Kierkegaard":"Existential philosopher","Friedrich Nietzsche":"Philosopher","Albert Camus":"Philosopher of the absurd",
+  "Simone de Beauvoir":"Existentialist philosopher","Hannah Arendt":"Political philosopher","Henry David Thoreau":"Naturalist, Walden",
+  "Ralph Waldo Emerson":"Transcendentalist","William James":"Psychologist, philosopher","Alan Watts":"Interpreter of Zen",
+  "Jiddu Krishnamurti":"Spiritual teacher",
+  "Sigmund Freud":"Founder of psychoanalysis","Alfred Adler":"Psychologist","Carl Rogers":"Humanistic psychologist",
+  "Abraham Maslow":"Psychologist of human potential","Erich Fromm":"Psychoanalyst, The Art of Loving","Rollo May":"Existential psychologist",
+  "Elisabeth Kübler-Ross":"Psychiatrist, death and dying","Fritz Perls":"Gestalt therapist","Virginia Satir":"Family therapist"
 };
+// Voices are shown in groups so the long list stays easy to scan
+const VOICE_GROUPS = [
+  ["Sages and spiritual teachers", ["The Buddha","Jesus of Nazareth","Laozi","Confucius","Zhuangzi","Rumi","Rabbi Hillel","Bhagavad Gita","Hildegard von Bingen","Meister Eckhart","Thích Nhất Hạnh","Shunryu Suzuki","Jiddu Krishnamurti","Alan Watts","Ram Dass","Desmond Tutu"]],
+  ["Philosophers", ["Socrates","Plato","Aristotle","Epicurus","Marcus Aurelius","Epictetus","Seneca","Montaigne","Baruch Spinoza","Immanuel Kant","Søren Kierkegaard","Friedrich Nietzsche","Henry David Thoreau","Ralph Waldo Emerson","William James","Simone Weil","Hannah Arendt","Simone de Beauvoir","Albert Camus"]],
+  ["Mind and heart", ["Sigmund Freud","Carl Jung","Alfred Adler","Viktor Frankl","Carl Rogers","Abraham Maslow","Erich Fromm","Rollo May","Fritz Perls","Virginia Satir","Elisabeth Kübler-Ross"]],
+  ["Poets and storytellers", ["Maya Angelou","Mary Oliver","Emily Dickinson","Kahlil Gibran","Shakespeare","Mark Twain","Joseph Campbell"]],
+  ["Science and wonder", ["Carl Sagan","Albert Einstein","Marie Curie","Leonardo da Vinci","A Neuroscientist"]],
+  ["Courage and conscience", ["Mahatma Gandhi","Martin Luther King Jr.","Harriet Tubman","Abraham Lincoln","Benjamin Franklin","Mister Rogers","Julia Child"]],
+  ["Everyday wisdom", ["Your Grandmother","A Grandfather","Indigenous Elder","A Hospice Nurse","A Midwife","A Teacher","A Farmer","A Zen Monk","A Bartender","A Five-Year-Old"]],
+];
 // Alphabetical, ignoring "A", "An", "The", "Your" — stays sorted as voices are added
 const sortKey = v => v.replace(/^(A|An|The|Your)\s+/i,'');
 const ALL_VOICES = Object.keys(VOICE_ROLES).sort((a,b)=>sortKey(a).localeCompare(sortKey(b)));
@@ -272,14 +292,17 @@ function renderThemes(){
 }
 function renderVoices(){
   const box=$('voices'); box.innerHTML='';
-  const extras=[...selected].filter(v=>!ALL_VOICES.slice(0,SHOW_FIRST).includes(v));
-  const list = showAll ? [...new Set([...ALL_VOICES,...selected])] : [...new Set([...ALL_VOICES.slice(0,SHOW_FIRST),...extras])];
-  list.forEach(v=>{
-    const b=el('button','chip'+(selected.has(v)?' on':''),v);
-    b.onclick=()=>toggleVoice(v);
-    box.appendChild(b);
+  const chip=v=>{ const b=el('button','chip'+(selected.has(v)?' on':''),v); b.onclick=()=>toggleVoice(v); return b; };
+  const grouped=new Set(VOICE_GROUPS.flatMap(g=>g[1]));
+  const groups=[...VOICE_GROUPS];
+  const others=[...new Set([...ALL_VOICES,...selected])].filter(v=>!grouped.has(v));
+  if(others.length) groups.push(["Also at the table", others]);
+  groups.forEach(([label,names])=>{
+    const g=el('div','vgroup'); g.appendChild(el('div','vgroup-label',label));
+    const row=el('div','chips');
+    [...names].sort((a,b)=>sortKey(a).localeCompare(sortKey(b))).forEach(v=>row.appendChild(chip(v)));
+    g.appendChild(row); box.appendChild(g);
   });
-  if(!showAll){ const m=el('button','chip more','More voices +'); m.onclick=()=>{showAll=true;renderVoices();}; box.appendChild(m); }
   const n=selected.size;
   $('count').textContent = n===0 ? 'Choose at least one voice' : `${n} at the table` + (n>=MAX_VOICES?' (that\'s the most)':'');
 }
@@ -306,8 +329,8 @@ function addCustom(){
 }
 function surprise(){
   // A deliberately unlikely mix: one sage, one modern or everyday voice, one wildcard
-  const sages=["Joseph Campbell","Socrates","The Buddha","Laozi","Confucius","Rumi","Marcus Aurelius","Hildegard von Bingen","Epicurus","Meister Eckhart","Rabbi Hillel","Shunryu Suzuki","Jesus of Nazareth","Zhuangzi"];
-  const moderns=["Carl Sagan","Marie Curie","Albert Einstein","Maya Angelou","Mary Oliver","Viktor Frankl","Emily Dickinson","Harriet Tubman","Mister Rogers","Abraham Lincoln","Mahatma Gandhi","Martin Luther King Jr.","Carl Jung","Ram Dass","Kahlil Gibran"];
+  const sages=["Plato","Aristotle","Immanuel Kant","Baruch Spinoza","Søren Kierkegaard","Friedrich Nietzsche","Henry David Thoreau","Ralph Waldo Emerson","Alan Watts","Jiddu Krishnamurti","Joseph Campbell","Socrates","The Buddha","Laozi","Confucius","Rumi","Marcus Aurelius","Hildegard von Bingen","Epicurus","Meister Eckhart","Rabbi Hillel","Shunryu Suzuki","Jesus of Nazareth","Zhuangzi"];
+  const moderns=["Sigmund Freud","Alfred Adler","Carl Rogers","Abraham Maslow","Erich Fromm","Rollo May","Elisabeth Kübler-Ross","Fritz Perls","Virginia Satir","William James","Albert Camus","Simone de Beauvoir","Hannah Arendt","Carl Sagan","Marie Curie","Albert Einstein","Maya Angelou","Mary Oliver","Viktor Frankl","Emily Dickinson","Harriet Tubman","Mister Rogers","Abraham Lincoln","Mahatma Gandhi","Martin Luther King Jr.","Carl Jung","Ram Dass","Kahlil Gibran"];
   const wild=["A Five-Year-Old","A Bartender","Julia Child","Mark Twain","Your Grandmother","A Farmer","Benjamin Franklin","Leonardo da Vinci","Shakespeare","A Hospice Nurse","Montaigne","A Midwife","A Grandfather","A Teacher"];
   const pick=a=>a[Math.floor(Math.random()*a.length)];
   setVoices([pick(sages),pick(moderns),pick(wild)]);
