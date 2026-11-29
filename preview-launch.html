@@ -215,12 +215,13 @@ const VOICE_ROLES = {
   "Jiddu Krishnamurti":"Spiritual teacher",
   "Sigmund Freud":"Founder of psychoanalysis","Alfred Adler":"Psychologist","Carl Rogers":"Humanistic psychologist",
   "Abraham Maslow":"Psychologist of human potential","Erich Fromm":"Psychoanalyst, The Art of Loving","Rollo May":"Existential psychologist",
-  "Elisabeth Kübler-Ross":"Psychiatrist, death and dying","Fritz Perls":"Gestalt therapist","Virginia Satir":"Family therapist"
+  "Elisabeth Kübler-Ross":"Psychiatrist, death and dying","Fritz Perls":"Gestalt therapist","Virginia Satir":"Family therapist",
+  "Teresa of Ávila":"Christian mystic","Rabia of Basra":"Sufi mystic","Hypatia":"Philosopher of Alexandria","Iris Murdoch":"Philosopher, novelist"
 };
 // Voices are shown in groups so the long list stays easy to scan
 const VOICE_GROUPS = [
-  ["Sages and spiritual teachers", ["The Buddha","Jesus of Nazareth","Laozi","Confucius","Zhuangzi","Rumi","Rabbi Hillel","Bhagavad Gita","Hildegard von Bingen","Meister Eckhart","Thích Nhất Hạnh","Shunryu Suzuki","Jiddu Krishnamurti","Alan Watts","Ram Dass","Desmond Tutu"]],
-  ["Philosophers", ["Socrates","Plato","Aristotle","Epicurus","Marcus Aurelius","Epictetus","Seneca","Montaigne","Baruch Spinoza","Immanuel Kant","Søren Kierkegaard","Friedrich Nietzsche","Henry David Thoreau","Ralph Waldo Emerson","William James","Simone Weil","Hannah Arendt","Simone de Beauvoir","Albert Camus"]],
+  ["Sages and spiritual teachers", ["Teresa of Ávila","Rabia of Basra","The Buddha","Jesus of Nazareth","Laozi","Confucius","Zhuangzi","Rumi","Rabbi Hillel","Bhagavad Gita","Hildegard von Bingen","Meister Eckhart","Thích Nhất Hạnh","Shunryu Suzuki","Jiddu Krishnamurti","Alan Watts","Ram Dass","Desmond Tutu"]],
+  ["Philosophers", ["Hypatia","Iris Murdoch","Socrates","Plato","Aristotle","Epicurus","Marcus Aurelius","Epictetus","Seneca","Montaigne","Baruch Spinoza","Immanuel Kant","Søren Kierkegaard","Friedrich Nietzsche","Henry David Thoreau","Ralph Waldo Emerson","William James","Simone Weil","Hannah Arendt","Simone de Beauvoir","Albert Camus"]],
   ["Mind and heart", ["Sigmund Freud","Carl Jung","Alfred Adler","Viktor Frankl","Carl Rogers","Abraham Maslow","Erich Fromm","Rollo May","Fritz Perls","Virginia Satir","Elisabeth Kübler-Ross"]],
   ["Poets and storytellers", ["Maya Angelou","Mary Oliver","Emily Dickinson","Kahlil Gibran","Shakespeare","Mark Twain","Joseph Campbell"]],
   ["Science and wonder", ["Carl Sagan","Albert Einstein","Marie Curie","Leonardo da Vinci","A Neuroscientist"]],
@@ -329,7 +330,7 @@ function addCustom(){
 }
 function surprise(){
   // A deliberately unlikely mix: one sage, one modern or everyday voice, one wildcard
-  const sages=["Plato","Aristotle","Immanuel Kant","Baruch Spinoza","Søren Kierkegaard","Friedrich Nietzsche","Henry David Thoreau","Ralph Waldo Emerson","Alan Watts","Jiddu Krishnamurti","Joseph Campbell","Socrates","The Buddha","Laozi","Confucius","Rumi","Marcus Aurelius","Hildegard von Bingen","Epicurus","Meister Eckhart","Rabbi Hillel","Shunryu Suzuki","Jesus of Nazareth","Zhuangzi"];
+  const sages=["Teresa of Ávila","Rabia of Basra","Hypatia","Iris Murdoch","Plato","Aristotle","Immanuel Kant","Baruch Spinoza","Søren Kierkegaard","Friedrich Nietzsche","Henry David Thoreau","Ralph Waldo Emerson","Alan Watts","Jiddu Krishnamurti","Joseph Campbell","Socrates","The Buddha","Laozi","Confucius","Rumi","Marcus Aurelius","Hildegard von Bingen","Epicurus","Meister Eckhart","Rabbi Hillel","Shunryu Suzuki","Jesus of Nazareth","Zhuangzi"];
   const moderns=["Sigmund Freud","Alfred Adler","Carl Rogers","Abraham Maslow","Erich Fromm","Rollo May","Elisabeth Kübler-Ross","Fritz Perls","Virginia Satir","William James","Albert Camus","Simone de Beauvoir","Hannah Arendt","Carl Sagan","Marie Curie","Albert Einstein","Maya Angelou","Mary Oliver","Viktor Frankl","Emily Dickinson","Harriet Tubman","Mister Rogers","Abraham Lincoln","Mahatma Gandhi","Martin Luther King Jr.","Carl Jung","Ram Dass","Kahlil Gibran"];
   const wild=["A Five-Year-Old","A Bartender","Julia Child","Mark Twain","Your Grandmother","A Farmer","Benjamin Franklin","Leonardo da Vinci","Shakespeare","A Hospice Nurse","Montaigne","A Midwife","A Grandfather","A Teacher"];
   const pick=a=>a[Math.floor(Math.random()*a.length)];
