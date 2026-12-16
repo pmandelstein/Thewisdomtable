@@ -746,5 +746,6 @@ $('q').addEventListener('keydown',e=>{ if(e.key==='Enter' && (e.metaKey||e.ctrlK
 const params=new URLSearchParams(location.search); if(params.get('q')) $('q').value=params.get('q').slice(0,600);
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script>
+<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "eb375854f436461d8625c0ebea7b125d"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
