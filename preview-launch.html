@@ -193,7 +193,10 @@ footer a{color:var(--muted)}
 
 <script>
 const API_URL = "https://wisdomtable.pmandelstein.workers.dev";
-const MODEL = "claude-sonnet-4-6";
+const RICH_MODEL = "claude-sonnet-4-6";
+// Haiku serves roughly three times as many guests for the same budget.
+// Add ?model=sonnet to the address to compare with the richer model.
+const MODEL = /[?&]model=sonnet/i.test(location.search) ? RICH_MODEL : "claude-haiku-5-5";
 const MAX_VOICES = 10;
 
 const VOICE_ROLES = {
@@ -393,9 +396,17 @@ function renderRich(box, html){
 }
 
 /* ── Talk to the model (streams; falls back to a plain reply) ── */
-async function streamModel({system, messages, maxTokens, onText}){
+async function streamModel(opts){
+  try{ return await streamWith(MODEL, opts); }
+  catch(err){
+    // If the lighter model isn't available for any reason (not a budget problem), quietly use the richer one
+    if(!err.full && MODEL!==RICH_MODEL && !err.gotText) return await streamWith(RICH_MODEL, opts);
+    throw err;
+  }
+}
+async function streamWith(model, {system, messages, maxTokens, onText}){
   const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({model:MODEL,max_tokens:maxTokens,stream:true,system,messages})});
+    body:JSON.stringify({model,max_tokens:maxTokens,stream:true,system,messages})});
   let text='';
   if(!r.ok || !r.body || !(r.headers.get('content-type')||'').includes('event-stream')){
     let d={}; try{ d=await r.json(); }catch(_){ d={error:{message:'HTTP '+r.status}}; }
@@ -472,6 +483,7 @@ async function runRound(q, voices, messages, isFollow){
     renderEntries(run,true);
     history=[...messages,{role:'assistant',content:text}];
     lastRun=run; rounds.push(run);
+    markUse(isFollow?'extra':'council');
     setBusy(false);
     renderAfter();
   }catch(err){
@@ -493,8 +505,26 @@ function tableFullNote(){
   return box;
 }
 
+/* ── Fair seating: one council per guest per hour, plus a few follow-ups ── */
+const ALLOW={council:1, extra:4}; const HOUR=3600*1000; const USE_KEY='wt_use_v1';
+function readUse(){ try{ const u=JSON.parse(localStorage.getItem(USE_KEY)||'{}'); const now=Date.now();
+  return {council:(u.council||[]).filter(t=>now-t<HOUR), extra:(u.extra||[]).filter(t=>now-t<HOUR)}; }catch(_){ return null; } }
+function canUse(kind){ const u=readUse(); if(!u) return {ok:true};
+  if(u[kind].length<ALLOW[kind]) return {ok:true};
+  const back=new Date(Math.min(...u[kind])+HOUR); return {ok:false, back}; }
+function markUse(kind){ try{ const u=readUse()||{council:[],extra:[]}; u[kind].push(Date.now()); localStorage.setItem(USE_KEY,JSON.stringify(u)); }catch(_){} }
+function clock(d){ return d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); }
+function seatNote(back){
+  const box=el('div','full-note');
+  box.appendChild(el('div','full-title','You\'ve had your seat this hour.'));
+  box.appendChild(el('p',null,'So many people are arriving that each guest gets one council an hour. Your chair will be ready again at '+clock(back)+'.'));
+  return box;
+}
+
 function convene(){
   if(busy) return;
+  const cu=canUse('council');
+  if(!cu.ok){ const res=$('results'); const old=res.querySelector('.seat-wait'); if(old) old.remove(); const n=seatNote(cu.back); n.classList.add('seat-wait'); res.prepend(n); n.scrollIntoView({behavior:'smooth',block:'center'}); return; }
   const q=$('q').value.trim();
   if(!q){ $('q').focus(); toast('Type a question first'); return; }
   if(selected.size===0){ toast('Choose at least one voice'); return; }
@@ -506,6 +536,7 @@ function convene(){
 /* ── Keep the conversation going: a follow-up to the same council ── */
 function followUp(){
   if(busy || !lastRun) return;
+  { const cu=canUse('extra'); if(!cu.ok){ toast('The table is busy — more follow-ups at '+clock(cu.back)); return; } }
   const box=$('fq'); const fq=box.value.trim().slice(0,600);
   if(!fq){ box.focus(); toast('Type a follow-up first'); return; }
   const voices=lastRun.voices;
@@ -517,6 +548,7 @@ function followUp(){
 /* ── Tell me more: one voice goes deeper ── */
 async function goDeeper(run, idx, btn){
   if(busy){ toast('One moment — the council is still speaking'); return; }
+  { const cu=canUse('extra'); if(!cu.ok){ toast('The table is busy — more at '+clock(cu.back)); return; } }
   const e=run.entries[idx]; const card=run.box.children[idx];
   setBusy(true,'Listening…'); btn.disabled=true; btn.textContent='Listening…';
   const more=el('div','deeper'); card.insertBefore(more, card.querySelector('.card-tools'));
@@ -531,7 +563,7 @@ Output ONLY HTML <p> paragraphs. You may wrap one memorable sentence in <em></em
       onText:t=>renderRich(more,t)});
     const done=renderRich(more,text);
     if(!done) throw new Error('empty');
-    e.more=done;
+    e.more=done; markUse('extra');
     btn.remove();
   }catch(err){
     more.remove(); btn.disabled=false; btn.textContent='＋ Tell me more';
@@ -543,6 +575,7 @@ Output ONLY HTML <p> paragraphs. You may wrap one memorable sentence in <em></em
 /* ── Sum up the table: one short synthesis of the whole council ── */
 async function summarize(run, btn){
   if(busy){ toast('One moment — the council is still speaking'); return; }
+  { const cu=canUse('extra'); if(!cu.ok){ toast('The table is busy — more at '+clock(cu.back)); return; } }
   setBusy(true,'Summing up…'); btn.disabled=true; btn.textContent='Summing up…';
   const card=el('article','voice-card summary');
   const h=el('h3'); h.appendChild(el('span','seal','✦')); h.appendChild(document.createTextNode('The table\'s thread')); card.appendChild(h);
@@ -565,7 +598,7 @@ Output ONLY HTML <p> paragraphs. No headings, no markdown, no preamble.`;
       onText:t=>renderRich(body,t)});
     const done=renderRich(body,text);
     if(!done) throw new Error('empty');
-    run.summary=done;
+    run.summary=done; markUse('extra');
     const parts=[]; body.querySelectorAll('p').forEach(p=>p.childNodes.forEach(n=>parts.push({text:n.textContent+(n===p.lastChild?' ':''), em:n.nodeName==='EM'})));
     run.summaryEntry={name:'The Council',role:'The table\'s thread',parts};
     const tools=el('div','card-tools');
