@@ -94,6 +94,9 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .tool:hover{background:rgba(159,211,199,.12)}
 .tool:disabled{opacity:.6;cursor:default}
 .tool.gold{color:var(--gold)}
+.full-note{border:1.5px solid var(--gold);border-radius:22px;padding:22px 20px;text-align:center;margin:10px 0}
+.full-note .full-title{font-family:var(--serif);font-size:1.4rem;color:var(--gold);margin-bottom:8px}
+.full-note p{color:var(--ink);opacity:.9;line-height:1.65}
 .voice-card.summary{background:transparent;border:1.5px solid var(--gold)}
 .voice-card.summary .seal{border-color:var(--gold)!important;color:var(--gold)!important;font-size:15px}
 .voice-card.summary h3{color:var(--gold)}
@@ -395,8 +398,11 @@ async function streamModel({system, messages, maxTokens, onText}){
     body:JSON.stringify({model:MODEL,max_tokens:maxTokens,stream:true,system,messages})});
   let text='';
   if(!r.ok || !r.body || !(r.headers.get('content-type')||'').includes('event-stream')){
-    const d=await r.json();
-    if(d.error) throw new Error(d.error.message||'error');
+    let d={}; try{ d=await r.json(); }catch(_){ d={error:{message:'HTTP '+r.status}}; }
+    if(d.error || !r.ok){ const msg=(d.error&&d.error.message)||('HTTP '+r.status); const e=new Error(msg); e.status=r.status;
+      // Spending limit reached, out of credits, or too busy: the table is full
+      e.full = /credit|balance|usage limit|spend|billing|quota|overloaded|rate.?limit/i.test(msg) || [402,429,529].includes(r.status);
+      throw e; }
     text=d.content?.[0]?.text||''; if(onText) onText(text); return text;
   }
   const reader=r.body.getReader(); const dec=new TextDecoder(); let buf='';
@@ -470,6 +476,7 @@ async function runRound(q, voices, messages, isFollow){
     renderAfter();
   }catch(err){
     run.loading.remove(); run.box.innerHTML='';
+    if(err && err.full){ run.sec.appendChild(tableFullNote()); setBusy(false); if(isFollow && lastRun) renderAfter(); return; }
     const e=el('div','err','The council couldn\'t gather just now. ');
     const retry=el('button','small-btn','Try again');
     retry.onclick=()=>{ run.sec.remove(); runRound(q,voices,messages,isFollow); };
@@ -477,6 +484,13 @@ async function runRound(q, voices, messages, isFollow){
     setBusy(false);
     if(isFollow && lastRun) renderAfter();
   }
+}
+
+function tableFullNote(){
+  const box=el('div','full-note');
+  box.appendChild(el('div','full-title','The table is full right now.'));
+  box.appendChild(el('p',null,'So many people have come to ask that every seat is taken. Please come back a little later. We\'ll save you a seat.'));
+  return box;
 }
 
 function convene(){
@@ -521,7 +535,7 @@ Output ONLY HTML <p> paragraphs. You may wrap one memorable sentence in <em></em
     btn.remove();
   }catch(err){
     more.remove(); btn.disabled=false; btn.textContent='＋ Tell me more';
-    toast('Couldn\'t reach them just now — try again');
+    toast(err&&err.full ? 'The table is full right now — please come back a little later' : 'Couldn\'t reach them just now — try again');
   }
   setBusy(false);
 }
@@ -561,7 +575,7 @@ Output ONLY HTML <p> paragraphs. No headings, no markdown, no preamble.`;
     btn.remove();
   }catch(err){
     card.remove(); btn.disabled=false; btn.textContent='✦ Sum up the table';
-    toast('Couldn\'t sum up just now — try again');
+    toast(err&&err.full ? 'The table is full right now — please come back a little later' : 'Couldn\'t sum up just now — try again');
   }
   setBusy(false);
 }
