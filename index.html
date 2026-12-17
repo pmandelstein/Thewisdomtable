@@ -506,7 +506,7 @@ function tableFullNote(){
 }
 
 /* ── Fair seating: one council per guest per hour, plus a few follow-ups ── */
-const ALLOW={council:1, extra:4}; const HOUR=3600*1000; const USE_KEY='wt_use_v1';
+const ALLOW={council:2, extra:6}; const HOUR=3600*1000; const USE_KEY='wt_use_v1';
 function readUse(){ try{ const u=JSON.parse(localStorage.getItem(USE_KEY)||'{}'); const now=Date.now();
   return {council:(u.council||[]).filter(t=>now-t<HOUR), extra:(u.extra||[]).filter(t=>now-t<HOUR)}; }catch(_){ return null; } }
 function canUse(kind){ const u=readUse(); if(!u) return {ok:true};
@@ -517,7 +517,7 @@ function clock(d){ return d.toLocaleTimeString([], {hour:'numeric', minute:'2-di
 function seatNote(back){
   const box=el('div','full-note');
   box.appendChild(el('div','full-title','You\'ve had your seat this hour.'));
-  box.appendChild(el('p',null,'So many people are arriving that each guest gets one council an hour. Your chair will be ready again at '+clock(back)+'.'));
+  box.appendChild(el('p',null,'So many people are arriving that each guest gets two councils an hour. Your chair will be ready again at '+clock(back)+'.'));
   return box;
 }
 
