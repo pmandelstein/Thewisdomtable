@@ -120,6 +120,8 @@ footer a{color:var(--muted)}
 .install{background:var(--surface);border-radius:22px;padding:18px 20px;margin:18px auto 0;max-width:460px;text-align:left;color:var(--ink);font-size:.92rem;line-height:1.6}
 .install b{color:var(--gold);font-weight:600}
 .install ol{margin:8px 0 0 20px}
+.tip-note{margin-top:22px;text-align:center;color:var(--mute,#9FD3C7);font-size:.95rem;line-height:1.5}
+.tip-note a{color:var(--gold);font-weight:600;text-decoration:underline}
 .linkbtn{background:none;border:none;color:var(--gold);font-size:.85rem;text-decoration:underline;padding:0}
 .hidden{display:none!important}
 </style>
@@ -183,7 +185,7 @@ footer a{color:var(--muted)}
     <div class="tag">There is a seat for <i>everyone.</i></div>
     <div><button class="linkbtn" id="installBtn">Add to your home screen</button></div>
     <div class="install hidden" id="installHelp"></div>
-    <div style="margin-top:10px">Free and open to all · <a href="about.html">About</a> · <a href="mailto:pmandelstein@gmail.com">Contact</a></div>
+    <div style="margin-top:10px">Free and open to all · <a href="https://ko-fi.com/wisdomtable" target="_blank" rel="noopener">Help keep the table set</a> · <a href="about.html">About</a> · <a href="mailto:pmandelstein@gmail.com">Contact</a></div>
     <div style="margin-top:6px">A project of Liminal Arts</div>
   </footer>
 </div>
@@ -637,6 +639,7 @@ function renderAfter(){
   if(lastRun && !lastRun.summary){ const sum=el('button','sum-btn','✦ Sum up the table'); sum.id='sumBtn'; sum.onclick=()=>summarize(lastRun,sum); after.append(sum); }
   after.append(listen,all,again,fresh);
   wrap.appendChild(after);
+  const tip=el('div','tip-note'); tip.innerHTML='Did this help? The table is free for everyone. <a href="https://ko-fi.com/wisdomtable" target="_blank" rel="noopener">Help keep it set →</a>'; wrap.appendChild(tip);
   wrap.appendChild(el('div','note','Imagined from each voice\'s real teachings and way of speaking — not their actual words.'));
   res.appendChild(wrap);
 }
