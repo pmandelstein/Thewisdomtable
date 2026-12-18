@@ -122,6 +122,7 @@ footer a{color:var(--muted)}
 .install b{color:var(--gold);font-weight:600}
 .install ol{margin:8px 0 0 20px}
 .tip-note{margin-top:26px;padding:18px 20px;text-align:center;border:1px solid var(--gold);border-radius:18px;background:rgba(247,178,103,.08);color:var(--ink);font-size:1rem;line-height:1.5}
+.tip-note .tip-sig{white-space:nowrap;color:var(--gold)}
 .tip-note .tip-btn{display:inline-block;margin-top:12px;padding:11px 22px;border-radius:999px;background:var(--gold);color:#0E3B43;font-weight:700;text-decoration:none}
 .linkbtn{background:none;border:none;color:var(--gold);font-size:.85rem;text-decoration:underline;padding:0}
 .hidden{display:none!important}
@@ -650,7 +651,7 @@ function renderAfter(){
   if(lastRun && !lastRun.summary){ const sum=el('button','sum-btn','✦ Sum up the table'); sum.id='sumBtn'; sum.onclick=()=>summarize(lastRun,sum); after.append(sum); }
   after.append(listen,all,again,fresh);
   wrap.appendChild(after);
-  const tip=el('div','tip-note'); tip.innerHTML='Did this help? The Wisdom Table is free for everyone, and it costs a little each time someone sits down.<br><a class="tip-btn" href="https://ko-fi.com/wisdomtable" target="_blank" rel="noopener">☕ Help keep the table set</a>'; wrap.appendChild(tip);
+  const tip=el('div','tip-note'); tip.innerHTML='I built The Wisdom Table at 80 as a gift, and it costs a little each time someone sits down. If an answer moved you, a small tip helps keep the table set. <span class="tip-sig">&mdash; Paul</span><br><a class="tip-btn" href="https://ko-fi.com/wisdomtable" target="_blank" rel="noopener">☕ Help keep the table set</a>'; wrap.appendChild(tip);
   wrap.appendChild(el('div','note','Imagined from each voice\'s real teachings and way of speaking — not their actual words.'));
   res.appendChild(wrap);
 }
