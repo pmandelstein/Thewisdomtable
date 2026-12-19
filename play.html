@@ -97,6 +97,8 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .full-note{border:1.5px solid var(--gold);border-radius:22px;padding:22px 20px;text-align:center;margin:10px 0}
 .full-note .full-title{font-family:var(--serif);font-size:1.4rem;color:var(--gold);margin-bottom:8px}
 .full-note p{color:var(--ink);opacity:.9;line-height:1.65}
+.full-note .small-btn{margin-top:14px;border-color:var(--gold);color:var(--gold)}
+.full-note .small-btn:disabled{opacity:.55}
 .voice-card.summary{background:transparent;border:1.5px solid var(--gold)}
 .voice-card.summary .seal{border-color:var(--gold)!important;color:var(--gold)!important;font-size:15px}
 .voice-card.summary h3{color:var(--gold)}
@@ -492,7 +494,7 @@ async function runRound(q, voices, messages, isFollow){
     renderAfter();
   }catch(err){
     run.loading.remove(); run.box.innerHTML='';
-    if(err && err.full){ run.sec.appendChild(tableFullNote()); setBusy(false); if(isFollow && lastRun) renderAfter(); return; }
+    if(err && err.full){ run.sec.appendChild(tableFullNote(()=>{ run.sec.remove(); runRound(q,voices,messages,isFollow); })); setBusy(false); if(isFollow && lastRun) renderAfter(); return; }
     const e=el('div','err','The council couldn\'t gather just now. ');
     const retry=el('button','small-btn','Try again');
     retry.onclick=()=>{ run.sec.remove(); runRound(q,voices,messages,isFollow); };
@@ -502,10 +504,16 @@ async function runRound(q, voices, messages, isFollow){
   }
 }
 
-function tableFullNote(){
+function tableFullNote(retry){
   const box=el('div','full-note');
   box.appendChild(el('div','full-title','The table is full right now.'));
-  box.appendChild(el('p',null,'So many people have come to ask that every seat is taken. Please come back a little later. We\'ll save you a seat.'));
+  box.appendChild(el('p',null,'So many people have come to ask that every seat is taken. Please try again in a minute. We\'ll save you a seat.'));
+  if(retry){
+    const b=el('button','small-btn'); let n=20; b.disabled=true; b.textContent='Try again in '+n+'s';
+    const t=setInterval(()=>{ if(!b.isConnected){ clearInterval(t); return; } n--; if(n<=0){ clearInterval(t); b.disabled=false; b.textContent='Try again'; } else b.textContent='Try again in '+n+'s'; },1000);
+    b.onclick=()=>{ clearInterval(t); retry(); };
+    box.appendChild(b);
+  }
   return box;
 }
 
