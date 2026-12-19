@@ -99,6 +99,8 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .full-note p{color:var(--ink);opacity:.9;line-height:1.65}
 .full-note .small-btn{margin-top:14px;border-color:var(--gold);color:var(--gold)}
 .full-note .small-btn:disabled{opacity:.55}
+.restore-note{text-align:center;color:var(--muted);font-size:.9rem;margin:6px 0 14px}
+.link-btn{background:none;border:none;color:var(--gold);text-decoration:underline;font-size:inherit;padding:2px 4px}
 .voice-card.summary{background:transparent;border:1.5px solid var(--gold)}
 .voice-card.summary .seal{border-color:var(--gold)!important;color:var(--gold)!important;font-size:15px}
 .voice-card.summary h3{color:var(--gold)}
@@ -461,7 +463,7 @@ function renderEntries(run, done){
   });
 }
 
-function startRound(q, isFollow){
+function startRound(q, isFollow, noScroll){
   const res=$('results');
   if(!isFollow) res.innerHTML='';
   const old=$('afterBox'); if(old) old.remove();
@@ -471,7 +473,7 @@ function startRound(q, isFollow){
   const loading=el('div','loading'); loading.innerHTML='The council is gathering<span class="dots"></span>';
   sec.appendChild(loading);
   res.appendChild(sec);
-  sec.scrollIntoView({behavior:'smooth',block:'start'});
+  if(!noScroll) sec.scrollIntoView({behavior:'smooth',block:'start'});
   return {sec, box, loading};
 }
 
@@ -479,7 +481,7 @@ async function runRound(q, voices, messages, isFollow){
   setBusy(true, isFollow?'The council is thinking…':'Gathering the council…');
   stopSpeaking();
   const view=startRound(q, isFollow);
-  const run={q, voices, entries:[], ...view};
+  const run={q, voices, entries:[], follow:!!isFollow, ...view};
   try{
     const text=await streamModel({system:SYSTEM, messages, maxTokens:Math.min(4096,600+voices.length*340),
       onText:t=>{ const e=parseEntries(t); if(e.length){ run.loading.classList.add('hidden'); run.entries=e; renderEntries(run,false); } }});
@@ -490,6 +492,7 @@ async function runRound(q, voices, messages, isFollow){
     history=[...messages,{role:'assistant',content:text}];
     lastRun=run; rounds.push(run);
     markUse(isFollow?'extra':'council');
+    saveSession();
     setBusy(false);
     renderAfter();
   }catch(err){
@@ -533,6 +536,29 @@ function seatNote(back){
   return box;
 }
 
+/* ── Keep the last table on this device only (never sent anywhere) ── */
+const SAVE_KEY='wt_last_v1', SAVE_TTL=24*HOUR;
+function saveSession(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify({t:Date.now(), rounds:rounds.map(r=>({q:r.q,voices:r.voices,entries:r.entries,follow:!!r.follow})), history:history.slice(-8)})); }catch(_){} }
+function clearSession(){ try{ localStorage.removeItem(SAVE_KEY); }catch(_){} }
+function restoreSession(){
+  let s=null; try{ s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); }catch(_){ return; }
+  if(!s) return;
+  if(!Array.isArray(s.rounds)||!s.rounds.length||Date.now()-s.t>SAVE_TTL){ clearSession(); return; }
+  try{
+    const runs=s.rounds.map((r,i)=>{
+      const view=startRound(r.q, i>0, true); view.loading.remove();
+      const run={q:r.q, voices:r.voices, entries:r.entries, follow:!!r.follow, ...view};
+      renderEntries(run,true); return run; });
+    rounds=runs; lastRun=runs[runs.length-1]; history=Array.isArray(s.history)?s.history:[];
+    setVoices(lastRun.voices); $('q').value=runs[0].q;
+    renderAfter();
+    const bar=el('div','restore-note'); bar.appendChild(document.createTextNode('Your last table, kept on this device only. '));
+    const b=el('button','link-btn','Start fresh');
+    b.onclick=()=>{ clearSession(); rounds=[]; history=[]; lastRun=null; $('results').innerHTML=''; $('q').value=''; window.scrollTo({top:0,behavior:'smooth'}); };
+    bar.appendChild(b); $('results').prepend(bar);
+  }catch(_){ clearSession(); rounds=[]; history=[]; lastRun=null; $('results').innerHTML=''; }
+}
+
 function convene(){
   if(busy) return;
   const cu=canUse('council');
@@ -541,7 +567,7 @@ function convene(){
   if(!q){ $('q').focus(); toast('Type a question first'); return; }
   if(selected.size===0){ toast('Choose at least one voice'); return; }
   const voices=[...selected];
-  rounds=[]; history=[]; lastRun=null;
+  rounds=[]; history=[]; lastRun=null; clearSession();
   runRound(q, voices, [{role:'user',content:`Question: "${q}"\n\nPanelists: ${voices.join(', ')}`}], false);
 }
 
@@ -814,7 +840,7 @@ $('surpriseBtn').onclick=surprise;
 $('addBtn').onclick=addCustom;
 $('custom').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addCustom(); }});
 $('q').addEventListener('keydown',e=>{ if(e.key==='Enter' && (e.metaKey||e.ctrlKey)) convene(); });
-const params=new URLSearchParams(location.search); if(params.get('q')) $('q').value=params.get('q').slice(0,600);
+const params=new URLSearchParams(location.search); if(params.get('q')) $('q').value=params.get('q').slice(0,600); else restoreSession();
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script>
 <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "eb375854f436461d8625c0ebea7b125d"}'></script><!-- End Cloudflare Web Analytics -->
