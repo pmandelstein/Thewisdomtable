@@ -326,8 +326,6 @@ THE VOICES MUST NOT SOUND ALIKE. This is a table of strong, different minds, not
 - Vary the openings, rhythm and imagery. Do not let several voices share a metaphor or close on the same gentle lesson.
 - If the person is grieving or in pain, let tenderness come first and keep disagreement quiet; never argue with their pain. If they may be in danger or thinking of harming themselves, set disagreement aside: every voice urges them to reach a person who can help now.
 
-WHO MAY SIT HERE: if a panelist is a real person known chiefly for mass murder, genocide, terrorism, serial killing or sexual abuse, however the name is spelled or described, do not speak as them. Write their <h4> as usual, and for their <p> write only: That seat isn't available at this table. The other voices answer normally and do not mention it. Folk outlaws and gangsters such as Billy the Kid or Al Capone may sit, without glorifying their crimes.
-
 In each response, wrap the single most memorable, quotable sentence (under 25 words) in <em></em>.
 
 Format each response as exactly:
@@ -388,14 +386,9 @@ function toggleVoice(v){
   renderVoices();
 }
 function setVoices(arr){ selected.clear(); arr.slice(0,MAX_VOICES).forEach(v=>selected.add(v)); renderVoices(); }
-// A few guests are never seated: mass murderers, terrorists and sexual predators.
-// The host's instructions catch others, misspellings and descriptions.
-const NO_SEAT=/\b(hitler|himmler|goebbels|mengele|eichmann|heydrich|stalin|pol pot|mao zedong|mao tse[- ]?tung|idi amin|bin laden|al[- ]baghdadi|jeffrey epstein|ghislaine maxwell|harvey weinstein|larry nassar|ted bundy|jeffrey dahmer|charles manson|john wayne gacy|timothy mcveigh|anders breivik|jim jones)\b|^epstein$/i;
-const NO_SEAT_MSG='That seat isn\'t available at this table';
 function addCustom(){
   const v=$('custom').value.trim().replace(/[<>"]/g,'');
   if(!v) return;
-  if(NO_SEAT.test(v)){ toast(NO_SEAT_MSG); $('custom').value=''; return; }
   if(selected.size>=MAX_VOICES){ toast(`Up to ${MAX_VOICES} voices at one table`); return; }
   selected.add(v); $('custom').value=''; renderVoices();
 }
@@ -700,8 +693,6 @@ function convene(){
   const q=$('q').value.trim();
   if(!q){ $('q').focus(); toast('Type a question first'); return; }
   if(selected.size===0){ toast('Choose at least one voice'); return; }
-  const turnedAway=[...selected].filter(v=>NO_SEAT.test(v));
-  if(turnedAway.length){ turnedAway.forEach(v=>selected.delete(v)); renderVoices(); toast(NO_SEAT_MSG); return; }
   const voices=[...selected];
   saveDraft();
   rounds=[]; history=[]; lastRun=null; clearSession();
