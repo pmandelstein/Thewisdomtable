@@ -228,6 +228,7 @@ footer a{color:var(--muted)}
     <div class="install hidden" id="installHelp"></div>
     <div style="margin-top:10px">Free and open to all · <a href="https://ko-fi.com/wisdomtable" target="_blank" rel="noopener">Help keep the table set</a> · <a href="about.html">About</a> · <a href="mailto:pmandelstein@gmail.com">Contact</a></div>
     <div style="margin-top:6px">A project of Liminal Arts</div>
+    <div class="hidden" id="hostNote" style="margin-top:6px">✓ Paul's device: no hourly limit</div>
   </footer>
 </div>
 
@@ -540,7 +541,7 @@ async function runRound(q, voices, messages, isFollow){
     run.entries.forEach(ensureHighlight);
     run.loading.remove();
     renderEntries(run,true);
-    setFull(false); if(!isFollow) clearDraft();
+    setFull(false); if(!isFollow){ clearDraft(); setVoices([]); } // names go dark once the council has answered
     history=[...messages,{role:'assistant',content:text}];
     lastRun=run; rounds.push(run);
     markUse(isFollow?'extra':'council');
@@ -610,6 +611,7 @@ function setFull(on){
   showStatus();
 }
 function showStatus(){
+  $('hostNote').classList.toggle('hidden',!isHost());
   const box=$('status'); box.innerHTML='';
   if(tableFull){
     const n=el('div','full-note');
@@ -706,6 +708,7 @@ function convene(){
   if(!q){ $('q').focus(); toast('Type a question first'); return; }
   if(selected.size===0){ toast('Choose at least one voice'); return; }
   const voices=[...selected];
+  $('pickNote').classList.add('hidden');
   saveDraft();
   rounds=[]; history=[]; lastRun=null; clearSession();
   runRound(q, voices, [{role:'user',content:`Question: "${q}"\n\nPanelists: ${voices.join(', ')}`}], false);
