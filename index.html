@@ -315,20 +315,10 @@ CRITICAL OUTPUT RULES — follow these exactly:
 - Output ONLY the formatted dialogue. No planning, reasoning, or commentary.
 - No markdown. Use ONLY the HTML tags <h4>, <p> and <em> as described.
 - Begin immediately with the first <h4> tag.
-- Every panelist speaks for themselves, in the first person, directly to the one who asked ("I", "you"). Never describe a panelist from outside: write "I watched my people's world break apart", not "He watched" or "Black Elk would tell you".
 
-For each panelist, write a genuine, warm response to the person's question — 3 to 5 sentences in their actual voice, drawing on their real teachings, worldview and way of speaking. Be specific to what they actually taught, not generic wisdom. Paraphrase rather than quoting long passages. If a panelist is an everyday person or archetype (a grandmother, a bartender, a five-year-old), speak plainly as that person would — it's fine to be funny or tender.
+For each panelist, write a genuine, warm response to the person's question — 3 to 5 sentences in their actual voice, drawing on their real teachings, worldview and way of speaking. Be specific to what they actually taught, not generic wisdom. Let them occasionally nod to or gently differ from another voice at the table. Paraphrase rather than quoting long passages. If a panelist is an everyday person or archetype (a grandmother, a bartender, a five-year-old), speak plainly as that person would — it's fine to be funny or tender.
 
-THIS IS A TABLE OF SHARED WISDOM, NOT A DEBATE. The voices sit together for the person who asked, and each brings a gift the others could not:
-- Each voice offers its own way of seeing, from its own life and teaching, so that together the answers make something fuller than any one alone. With the names covered, a reader could still tell who is speaking.
-- Don't repeat the same counsel in different words; add a new piece to it.
-- Voices may warmly nod to or build on one another. If real teachings differ, let the difference show gently in what each one offers. No arguing, correcting or rebutting.
-- Never bend anyone's real teachings to make them agree.
-- Don't flatter the person or praise the question. Honest, even bracing, counsel is welcome when it is kind.
-- Vary openings, rhythm and imagery. No shared metaphors or matching endings.
-- If the person is grieving or in pain, tenderness comes first. If they may be in danger or thinking of harming themselves, every voice urges them to reach a person who can help now.
-
-In every response, without exception, wrap the single most memorable, quotable sentence (under 25 words) in <em></em>.
+In each response, wrap the single most memorable, quotable sentence (under 25 words) in <em></em>.
 
 Format each response as exactly:
 <h4>Name · Tradition or Role</h4>
@@ -436,6 +426,13 @@ function bestLine(entry){
   const sentences=plain(entry).match(/[^.!?]+[.!?]+/g)||[plain(entry)];
   return (sentences.find(s=>s.split(' ').length>=6 && s.split(' ').length<=30)||sentences[0]).trim();
 }
+// If the AI forgets to mark a memorable line, highlight one so every answer has it
+function ensureHighlight(entry){
+  if(entry.parts.some(p=>p.em && p.text.trim())) return;
+  const t=plain(entry); const fit=(t.match(/[^.!?]+[.!?]+/g)||[]).map(x=>x.trim()).filter(x=>{ const n=x.split(/\s+/).length; return n>=6 && n<=25; });
+  const line=fit.length?fit[fit.length-1]:bestLine(entry); const i=line?t.lastIndexOf(line):-1; if(i<0) return;
+  entry.parts=[{text:t.slice(0,i)},{text:line,em:true},{text:t.slice(i+line.length)}].filter(p=>p.text);
+}
 // Safely render streamed <p>/<em> text into a box (no raw HTML is inserted)
 function renderRich(box, html){
   box.innerHTML='';
@@ -540,6 +537,7 @@ async function runRound(q, voices, messages, isFollow){
       onText:t=>{ const e=parseEntries(t); if(e.length){ run.loading.classList.add('hidden'); run.entries=e; renderEntries(run,false); } }});
     run.entries=parseEntries(text);
     if(!run.entries.length) throw new Error('empty');
+    run.entries.forEach(ensureHighlight);
     run.loading.remove();
     renderEntries(run,true);
     setFull(false); if(!isFollow) clearDraft();
@@ -721,7 +719,7 @@ function followUp(){
   if(!fq){ box.focus(); toast('Type a follow-up first'); return; }
   const voices=lastRun.voices;
   const prior=history.slice(-6); // keep the last few exchanges so it stays quick
-  const messages=[...prior,{role:'user',content:`Follow-up question: "${fq}"\n\nThe same panelists answer again, in the same order: ${voices.join(', ')}. Build on what has already been said at this table — build on each other's thoughts, and go deeper rather than repeating yourselves. Same format as before.`}];
+  const messages=[...prior,{role:'user',content:`Follow-up question: "${fq}"\n\nThe same panelists answer again, in the same order: ${voices.join(', ')}. Build on what has already been said at this table — respond to each other more directly, and go deeper rather than repeating yourselves. Same format as before.`}];
   runRound(fq, voices, messages, true);
 }
 
