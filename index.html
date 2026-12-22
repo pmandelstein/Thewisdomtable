@@ -573,19 +573,31 @@ function tableFullNote(retry){
   return box;
 }
 
-/* ── Fair seating: one council per guest per hour, plus a few follow-ups ── */
-const ALLOW={council:2, extra:6, pick:6}; const HOUR=3600*1000; const USE_KEY='wt_use_v1';
+/* ── Fair seating: five councils per guest per hour, plus a few follow-ups ── */
+const ALLOW={council:5, extra:6, pick:6}; const HOUR=3600*1000; const USE_KEY='wt_use_v1';
 function readUse(){ try{ const u=JSON.parse(localStorage.getItem(USE_KEY)||'{}'); const now=Date.now();
   return {council:(u.council||[]).filter(t=>now-t<HOUR), extra:(u.extra||[]).filter(t=>now-t<HOUR), pick:(u.pick||[]).filter(t=>now-t<HOUR)}; }catch(_){ return null; } }
-function canUse(kind){ const u=readUse(); if(!u) return {ok:true};
+// Paul's own devices have no hourly limit; his private link switches this on
+const HOST_KEY='wt_host', HOST_HASH='1adff4e3908a601c20740fd8a7395be714cad05b08cc087b646b8afedbf155b3';
+function isHost(){ try{ return localStorage.getItem(HOST_KEY)===HOST_HASH; }catch(_){ return false; } }
+async function checkHostLink(){
+  const m=location.hash.match(/^#host=([\w-]+)$/); if(!m) return;
+  window.history.replaceState(null,'',location.pathname+location.search);
+  try{
+    const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m[1]));
+    if([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')!==HOST_HASH) return;
+    localStorage.setItem(HOST_KEY,HOST_HASH); showStatus(); toast('Welcome, Paul. No hourly limit here.');
+  }catch(_){}
+}
+function canUse(kind){ if(isHost()) return {ok:true}; const u=readUse(); if(!u) return {ok:true};
   if(u[kind].length<ALLOW[kind]) return {ok:true};
   const back=new Date(Math.min(...u[kind])+HOUR); return {ok:false, back}; }
 function markUse(kind){ try{ const u=readUse()||{council:[],extra:[],pick:[]}; u[kind].push(Date.now()); localStorage.setItem(USE_KEY,JSON.stringify(u)); }catch(_){} }
 function clock(d){ return d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); }
 function seatNote(back){
   const box=el('div','full-note');
-  box.appendChild(el('div','full-title','You\'ve had your seat this hour.'));
-  box.appendChild(el('p',null,'So many people are arriving that each guest gets two councils an hour. Your chair will be ready again at '+clock(back)+'.'));
+  box.appendChild(el('div','full-title','Your table will be ready again at '+clock(back)+'.'));
+  box.appendChild(el('p',null,'Each guest gets five councils an hour, so there\'s room for everyone. You can write your next question now, and it will be kept on this device.'));
   return box;
 }
 
@@ -982,7 +994,8 @@ $('addBtn').onclick=addCustom;
 $('custom').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addCustom(); }});
 $('q').addEventListener('keydown',e=>{ if(e.key==='Enter' && (e.metaKey||e.ctrlKey)) convene(); });
 const params=new URLSearchParams(location.search); if(params.get('q')) $('q').value=params.get('q').slice(0,600); else { restoreSession(); restoreDraft(); }
-showStatus();
+showStatus(); checkHostLink();
+window.addEventListener('hashchange',checkHostLink);
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script>
 <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "eb375854f436461d8625c0ebea7b125d"}'></script><!-- End Cloudflare Web Analytics -->
