@@ -315,6 +315,7 @@ CRITICAL OUTPUT RULES — follow these exactly:
 - Output ONLY the formatted dialogue. No planning, reasoning, or commentary.
 - No markdown. Use ONLY the HTML tags <h4>, <p> and <em> as described.
 - Begin immediately with the first <h4> tag.
+- Each voice speaks for themselves, as "I", directly to the person asking. Never describe a voice from the outside ("Rumi would tell you").
 
 For each panelist, write a genuine, warm response to the person's question — 3 to 5 sentences in their actual voice, drawing on their real teachings, worldview and way of speaking. Be specific to what they actually taught, not generic wisdom. Let them occasionally nod to or gently differ from another voice at the table. Paraphrase rather than quoting long passages. If a panelist is an everyday person or archetype (a grandmother, a bartender, a five-year-old), speak plainly as that person would — it's fine to be funny or tender.
 
@@ -378,9 +379,10 @@ function toggleVoice(v){
   renderVoices();
 }
 function setVoices(arr){ selected.clear(); arr.slice(0,MAX_VOICES).forEach(v=>selected.add(v)); renderVoices(); }
-function addCustom(){
+async function addCustom(){
   const v=$('custom').value.trim().replace(/[<>"]/g,'');
   if(!v) return;
+  if(/\d{4}\W*$/.test(v) && await isHostCode(v)){ $('custom').value=''; welcomeHost(); return; }
   if(selected.size>=MAX_VOICES){ toast(`Up to ${MAX_VOICES} voices at one table`); return; }
   selected.add(v); $('custom').value=''; renderVoices();
 }
@@ -580,13 +582,16 @@ function readUse(){ try{ const u=JSON.parse(localStorage.getItem(USE_KEY)||'{}')
 // Paul's own devices have no hourly limit; his private link switches this on
 const HOST_KEY='wt_host', HOST_HASH='1adff4e3908a601c20740fd8a7395be714cad05b08cc087b646b8afedbf155b3';
 function isHost(){ try{ return localStorage.getItem(HOST_KEY)===HOST_HASH; }catch(_){ return false; } }
+const HOST_CODE='171499f8782fde1c507c7df909a04966e1474327bed6655048be1b2e0bbcbbbd';
+async function sha(t){ const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)); return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join(''); }
+function welcomeHost(){ localStorage.setItem(HOST_KEY,HOST_HASH); document.querySelectorAll('.seat-wait').forEach(n=>n.remove()); showStatus(); toast('Welcome, Paul. No hourly limit here.'); }
+// Paul can also type his private code into the "Add anyone" box
+async function isHostCode(v){ try{ return await sha(v.toLowerCase().replace(/[^a-z0-9]/g,''))===HOST_CODE; }catch(_){ return false; } }
 async function checkHostLink(){
   const m=location.hash.match(/^#host=([\w-]+)$/); if(!m) return;
   window.history.replaceState(null,'',location.pathname+location.search);
   try{
-    const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m[1]));
-    if([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')!==HOST_HASH) return;
-    localStorage.setItem(HOST_KEY,HOST_HASH); showStatus(); toast('Welcome, Paul. No hourly limit here.');
+    if(await sha(m[1])===HOST_HASH) welcomeHost();
   }catch(_){}
 }
 function canUse(kind){ if(isHost()) return {ok:true}; const u=readUse(); if(!u) return {ok:true};
