@@ -622,13 +622,13 @@ async function checkSeat(force){
 
 /* ── Keep an unanswered question on this device only ── */
 const DRAFT_KEY='wt_draft_v1', DRAFT_TTL=7*24*HOUR;
-function saveDraft(){ try{ const q=$('q').value; if(!q.trim()){ clearDraft(); return; } localStorage.setItem(DRAFT_KEY,JSON.stringify({t:Date.now(),q,voices:[...selected]})); }catch(_){} }
+function saveDraft(){ try{ const q=$('q').value; if(!q.trim()){ clearDraft(); return; } localStorage.setItem(DRAFT_KEY,JSON.stringify({t:Date.now(),q})); }catch(_){} }
 function clearDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(_){} }
 function restoreDraft(){
   try{
     const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'); if(!d||typeof d.q!=='string') return;
     if(Date.now()-d.t>DRAFT_TTL){ clearDraft(); return; }
-    $('q').value=d.q.slice(0,600); if(Array.isArray(d.voices)) setVoices(d.voices.filter(v=>typeof v==='string'));
+    $('q').value=d.q.slice(0,600);
     const bar=el('div','restore-note'); bar.appendChild(document.createTextNode('Your question is still here, kept on this device only. '));
     const b=el('button','link-btn','Clear it'); b.onclick=()=>{ clearDraft(); $('q').value=''; bar.remove(); $('q').focus(); };
     bar.appendChild(b); document.querySelector('.ask').after(bar);
@@ -677,7 +677,7 @@ function restoreSession(){
       const run={q:r.q, voices:r.voices, entries:r.entries, follow:!!r.follow, summary:r.summary, summaryEntry:r.summaryEntry, ...view};
       renderEntries(run,true); if(run.summary && run.summaryEntry) showSavedSummary(run); return run; });
     rounds=runs; lastRun=runs[runs.length-1]; history=Array.isArray(s.history)?s.history:[];
-    setVoices(lastRun.voices); $('q').value=runs[0].q;
+    $('q').value=runs[0].q; // names start unlit; follow-ups still go to the saved council
     renderAfter();
     const bar=el('div','restore-note'); bar.appendChild(document.createTextNode('Your last table, kept on this device only. '));
     const b=el('button','link-btn','Start fresh');
@@ -828,7 +828,7 @@ function renderAfter(){
   res.appendChild(wrap);
 }
 function surpriseVoicesOnly(){
-  const pool=ALL_VOICES.filter(v=>!selected.has(v));
+  const pool=ALL_VOICES.filter(v=>!selected.has(v) && !(lastRun && lastRun.voices.includes(v)));
   const pick=[]; while(pick.length<3){ const v=pool.splice(Math.floor(Math.random()*pool.length),1)[0]; pick.push(v); }
   setVoices(pick);
 }
