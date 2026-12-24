@@ -576,8 +576,8 @@ function tableFullNote(retry){
   return box;
 }
 
-/* ── Fair seating: five councils per guest per hour, plus a few follow-ups ── */
-const ALLOW={council:5, extra:6, pick:6}; const HOUR=3600*1000; const USE_KEY='wt_use_v1';
+/* ── Fair seating: eight councils per guest per hour, plus a few follow-ups ── */
+const ALLOW={council:8, extra:10, pick:10}; const HOUR=3600*1000; const USE_KEY='wt_use_v1';
 function readUse(){ try{ const u=JSON.parse(localStorage.getItem(USE_KEY)||'{}'); const now=Date.now();
   return {council:(u.council||[]).filter(t=>now-t<HOUR), extra:(u.extra||[]).filter(t=>now-t<HOUR), pick:(u.pick||[]).filter(t=>now-t<HOUR)}; }catch(_){ return null; } }
 // Paul's own devices have no hourly limit; his private link switches this on
@@ -603,7 +603,7 @@ function clock(d){ return d.toLocaleTimeString([], {hour:'numeric', minute:'2-di
 function seatNote(back){
   const box=el('div','full-note');
   box.appendChild(el('div','full-title','Your table will be ready again at '+clock(back)+'.'));
-  box.appendChild(el('p',null,'Each guest gets five councils an hour, so there\'s room for everyone. You can write your next question now, and it will be kept on this device.'));
+  box.appendChild(el('p',null,'Each guest gets eight councils an hour, so there\'s room for everyone. You can write your next question now, and it will be kept on this device.'));
   return box;
 }
 
