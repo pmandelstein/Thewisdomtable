@@ -66,6 +66,7 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .actions{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
 .go{flex:1 1 200px;white-space:nowrap;background:var(--gold);color:var(--on-gold);border:none;border-radius:999px;padding:17px 22px;font-size:1.05rem;font-weight:600}
 .go:hover{filter:brightness(1.05)}
+.go-top{width:100%;flex:none;margin-top:12px}
 .go:disabled{opacity:.55;cursor:default}
 .surprise{flex:0 1 auto;background:transparent;border:1.5px solid var(--mint);color:var(--mint);border-radius:999px;padding:17px 22px;font-size:1rem;font-weight:600}
 .presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
@@ -194,6 +195,7 @@ footer a{color:var(--muted)}
 
   <div class="ask">
     <textarea id="q" rows="3" placeholder="What's on your mind? Ask a real question…" maxlength="600"></textarea>
+    <button class="go go-top" id="goTop">Convene the Council →</button>
   </div>
 
   <div class="label">Or tap a theme to begin</div>
@@ -338,7 +340,7 @@ let busy = false;
 const $ = id => document.getElementById(id);
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2000); }
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
-function setBusy(on, label){ busy=on; $('goBtn').disabled=on; $('goBtn').textContent=on?(label||'Gathering the council…'):'Convene the Council →'; const a=$('fqBtn'); if(a) a.disabled=on; }
+function setBusy(on, label){ busy=on; ['goBtn','goTop'].forEach(id=>{ const b=$(id); if(!b) return; b.disabled=on; b.textContent=on?(label||'Gathering the council…'):'Convene the Council →'; }); const a=$('fqBtn'); if(a) a.disabled=on; }
 
 /* ── Render controls ── */
 function renderThemes(){
@@ -655,7 +657,7 @@ function restoreDraft(){
 }
 
 /* ── Choose my council for me: four voices suited to the question ── */
-async function chooseCouncil(){
+async function chooseCouncil(andGo){
   if(busy) return;
   const q=$('q').value.trim();
   if(!q){ $('q').focus(); toast('Type a question first'); return; }
@@ -677,6 +679,7 @@ async function chooseCouncil(){
   // If the host can't be reached, still seat a varied table
   while(picks.length<4){ const g=VOICE_GROUPS[Math.floor(Math.random()*VOICE_GROUPS.length)][1]; const v=g[Math.floor(Math.random()*g.length)]; if(!picks.includes(v)) picks.push(v); }
   setVoices(picks); saveDraft();
+  if(andGo){ toast('We seated a council for you. Change anyone below any time.'); return; }
   note.innerHTML=''; note.appendChild(document.createTextNode('Seated for you: '+picks.slice(0,-1).join(', ')+' and '+picks[picks.length-1]+'. Change anyone below, or begin.'));
   const go=el('button','ask-btn','Convene the Council →'); go.onclick=()=>{ note.classList.add('hidden'); convene(); };
   note.appendChild(go); note.classList.remove('hidden');
@@ -705,13 +708,13 @@ function restoreSession(){
   }catch(_){ clearSession(); rounds=[]; history=[]; lastRun=null; $('results').innerHTML=''; }
 }
 
-function convene(){
+async function convene(){
   if(busy) return;
   const cu=canUse('council');
   if(!cu.ok){ const res=$('results'); const old=res.querySelector('.seat-wait'); if(old) old.remove(); const n=seatNote(cu.back); n.classList.add('seat-wait'); res.prepend(n); n.scrollIntoView({behavior:'smooth',block:'center'}); return; }
   const q=$('q').value.trim();
   if(!q){ $('q').focus(); toast('Type a question first'); return; }
-  if(selected.size===0){ toast('Choose at least one voice'); return; }
+  if(selected.size===0){ await chooseCouncil(true); if(selected.size===0 || busy) return; }
   const voices=[...selected];
   $('pickNote').classList.add('hidden');
   saveDraft();
@@ -995,7 +998,8 @@ $('installBtn').onclick=async()=>{
 renderThemes(); renderVoices(); renderPresets();
 $('goBtn').onclick=convene;
 $('surpriseBtn').onclick=surprise;
-$('pickBtn').onclick=chooseCouncil;
+$('pickBtn').onclick=()=>chooseCouncil();
+$('goTop').onclick=convene;
 $('q').addEventListener('focus',()=>checkSeat(false));
 $('q').addEventListener('input',saveDraft);
 $('addBtn').onclick=addCustom;
