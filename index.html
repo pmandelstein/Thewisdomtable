@@ -67,6 +67,9 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .go{flex:1 1 200px;white-space:nowrap;background:var(--gold);color:var(--on-gold);border:none;border-radius:999px;padding:17px 22px;font-size:1.05rem;font-weight:600}
 .go:hover{filter:brightness(1.05)}
 .go-top{width:100%;flex:none;margin-top:12px}
+.disagree{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:.95rem;color:var(--ink);cursor:pointer;min-height:44px}
+.disagree input{width:22px;height:22px;accent-color:var(--gold)}
+.disagree small{color:var(--muted)}
 .go:disabled{opacity:.55;cursor:default}
 .surprise{flex:0 1 auto;background:transparent;border:1.5px solid var(--mint);color:var(--mint);border-radius:999px;padding:17px 22px;font-size:1rem;font-weight:600}
 .presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
@@ -123,6 +126,7 @@ footer{text-align:center;padding:64px 0 40px;color:var(--muted);font-size:.85rem
 footer .tag{font-family:var(--serif);font-size:1.25rem;color:var(--ink);margin-bottom:10px}
 footer .tag i{color:var(--gold)}
 footer a{color:var(--muted)}
+.flinks{margin-top:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:var(--ink);color:var(--cream);padding:10px 18px;border-radius:999px;font-size:.9rem;transition:transform .25s;z-index:50;pointer-events:none}
 .toast.show{transform:translateX(-50%) translateY(0)}
 .install{background:var(--surface);border-radius:22px;padding:18px 20px;margin:18px auto 0;max-width:460px;text-align:left;color:var(--ink);font-size:.92rem;line-height:1.6}
@@ -196,6 +200,7 @@ footer a{color:var(--muted)}
   <div class="ask">
     <textarea id="q" rows="3" placeholder="What's on your mind? Ask a real question…" maxlength="600"></textarea>
     <button class="go go-top" id="goTop">Convene the Council →</button>
+    <label class="disagree"><input type="checkbox" id="disagree"> <span>Let them disagree</span> <small>(sharper, less polite)</small></label>
   </div>
 
   <div class="label">Or tap a theme to begin</div>
@@ -229,7 +234,7 @@ footer a{color:var(--muted)}
     <div class="tag" id="seatTag">There is a seat for <i>everyone.</i></div>
     <div><button class="linkbtn" id="installBtn">Add to your home screen</button></div>
     <div class="install hidden" id="installHelp"></div>
-    <div style="margin-top:10px">Free and open to all · <a href="https://ko-fi.com/wisdomtable" target="_blank" rel="noopener">Help keep the table set</a> · <a href="about.html">About</a> · <a href="mailto:pmandelstein@gmail.com">Contact</a></div>
+    <div class="flinks"><span>Free and open to all</span><a href="https://ko-fi.com/wisdomtable" target="_blank" rel="noopener">Help keep the table set</a><a href="about.html">About</a><a href="mailto:pmandelstein@gmail.com">Contact</a></div>
     <div style="margin-top:6px">A project of Liminal Arts</div>
     <div class="hidden" id="hostNote" style="margin-top:6px">✓ Paul's device: no hourly limit</div>
   </footer>
@@ -284,8 +289,8 @@ const VOICE_GROUPS = [
   ["Mind and heart", ["Sigmund Freud","Carl Jung","Alfred Adler","Viktor Frankl","Carl Rogers","Abraham Maslow","Erich Fromm","Rollo May","Fritz Perls","Virginia Satir","Elisabeth Kübler-Ross"]],
   ["Poets and storytellers", ["Maya Angelou","Mary Oliver","Emily Dickinson","Kahlil Gibran","Shakespeare","Mark Twain","Joseph Campbell","Matsuo Bashō","Murasaki Shikibu","Rabindranath Tagore","Sor Juana Inés de la Cruz"]],
   ["Science and wonder", ["Carl Sagan","Albert Einstein","Marie Curie","Leonardo da Vinci","A Neuroscientist"]],
-  ["Courage and conscience", ["Mahatma Gandhi","Martin Luther King Jr.","Harriet Tubman","Abraham Lincoln","Benjamin Franklin","Mister Rogers","Julia Child","Nelson Mandela","Wangari Maathai","Wilma Mankiller"]],
-  ["Everyday wisdom", ["Your Grandmother","A Grandfather","Indigenous Elder","A Hospice Nurse","A Midwife","A Teacher","A Farmer","A Zen Monk","A Bartender","A Five-Year-Old"]],
+  ["Courage and conscience", ["Mahatma Gandhi","Martin Luther King Jr.","Harriet Tubman","Abraham Lincoln","Benjamin Franklin","Mister Rogers","Nelson Mandela","Wangari Maathai","Wilma Mankiller"]],
+  ["Everyday wisdom", ["Your Grandmother","A Grandfather","Indigenous Elder","A Hospice Nurse","A Midwife","A Teacher","A Farmer","A Zen Monk","A Bartender","A Five-Year-Old","Julia Child"]],
 ];
 // Alphabetical, ignoring "A", "An", "The", "Your" — stays sorted as voices are added
 const sortKey = v => v.replace(/^(A|An|The|Your)\s+/i,'');
@@ -312,6 +317,7 @@ const PRESETS = [
   {name:"Beginner's Mind", d:"A five-year-old, Mister Rogers and Laozi", v:["A Five-Year-Old","Mister Rogers","Laozi"], q:"Why do grown-ups make everything so complicated?"},
 ];
 
+const DISAGREE = `\n\nTHIS TABLE IS SET TO DISAGREE: Do not blend into a gentle consensus. Where these traditions truly differ, let voices challenge each other by name, hold their ground and say plainly what they cannot accept in another's view, while staying respectful and warm. Not every voice should end up agreeing. Give at least one real clash.`;
 const SYSTEM = `You are the Wisdom Table Council Room. You speak as the greatest wisdom voices in human history, each in their authentic voice.
 
 CRITICAL OUTPUT RULES — follow these exactly:
@@ -340,7 +346,8 @@ let busy = false;
 const $ = id => document.getElementById(id);
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2000); }
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
-function setBusy(on, label){ busy=on; ['goBtn','goTop'].forEach(id=>{ const b=$(id); if(!b) return; b.disabled=on; b.textContent=on?(label||'Gathering the council…'):'Convene the Council →'; }); const a=$('fqBtn'); if(a) a.disabled=on; }
+function goLabel(id){ return (id==='goTop' && selected.size===0) ? 'Seat a council for me and begin →' : 'Convene the Council →'; }
+function setBusy(on, label){ busy=on; ['goBtn','goTop'].forEach(id=>{ const b=$(id); if(!b) return; b.disabled=on; b.textContent=on?(label||'Gathering the council…'):goLabel(id); }); const a=$('fqBtn'); if(a) a.disabled=on; }
 
 /* ── Render controls ── */
 function renderThemes(){
@@ -353,7 +360,7 @@ function renderThemes(){
 }
 function renderVoices(){
   const box=$('voices'); box.innerHTML='';
-  const chip=v=>{ const b=el('button','chip'+(selected.has(v)?' on':''),v); b.onclick=()=>toggleVoice(v); return b; };
+  const chip=v=>{ const b=el('button','chip'+(selected.has(v)?' on':''),v); b.setAttribute('aria-pressed',selected.has(v)?'true':'false'); b.onclick=()=>toggleVoice(v); return b; };
   const grouped=new Set(VOICE_GROUPS.flatMap(g=>g[1]));
   const groups=[...VOICE_GROUPS];
   const others=[...new Set([...ALL_VOICES,...selected])].filter(v=>!grouped.has(v));
@@ -365,6 +372,7 @@ function renderVoices(){
     g.appendChild(row); box.appendChild(g);
   });
   const n=selected.size;
+  if(!busy){ const gt=$('goTop'); if(gt) gt.textContent=goLabel('goTop'); }
   $('count').textContent = n===0 ? 'Choose at least one voice' : `${n} at the table` + (n>=MAX_VOICES?' (that\'s the most)':'');
 }
 function renderPresets(){
@@ -538,7 +546,7 @@ async function runRound(q, voices, messages, isFollow){
   const view=startRound(q, isFollow);
   const run={q, voices, entries:[], follow:!!isFollow, ...view};
   try{
-    const text=await streamModel({system:SYSTEM, messages, maxTokens:Math.min(4096,600+voices.length*340),
+    const text=await streamModel({system:SYSTEM+($('disagree')&&$('disagree').checked?DISAGREE:''), messages, maxTokens:Math.min(4096,600+voices.length*340),
       onText:t=>{ const e=parseEntries(t); if(e.length){ run.loading.classList.add('hidden'); run.entries=e; renderEntries(run,false); } }});
     run.entries=parseEntries(text);
     if(!run.entries.length) throw new Error('empty');
@@ -1000,6 +1008,8 @@ $('goBtn').onclick=convene;
 $('surpriseBtn').onclick=surprise;
 $('pickBtn').onclick=()=>chooseCouncil();
 $('goTop').onclick=convene;
+try{ $('disagree').checked = localStorage.getItem('wt_disagree')==='1'; }catch(e){}
+$('disagree').onchange=()=>{ try{ localStorage.setItem('wt_disagree',$('disagree').checked?'1':'0'); }catch(e){} };
 $('q').addEventListener('focus',()=>checkSeat(false));
 $('q').addEventListener('input',saveDraft);
 $('addBtn').onclick=addCustom;
