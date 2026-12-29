@@ -893,29 +893,33 @@ const MALE_NAMES=['Arthur','Daniel','Oliver','Ryan','Gordon','Evan','Nathan','To
 const isMale=v=>/\bmale\b/i.test(v.name)&&!/female/i.test(v.name) || MALE_NAMES.some(m=>v.name.startsWith(m)&&m!=='Fred');
 let voiceKind='woman'; try{ const k=localStorage.getItem('wt_voice_kind'); voiceKind=(k==='man-us'||k==='man-uk')?k:(k==='man'?'man-uk':'woman'); }catch(_){}
 const KIND_ORDER=['woman','man-us','man-uk'];
-function voiceKindLabel(){ return voiceKind==='man-uk' ? '🎙 Voice: Man (British)' : voiceKind==='man-us' ? '🎙 Voice: Man (American)' : '🎙 Voice: Woman'; }
+function voiceKindLabel(){
+  const v=currentVoice(); const nm=v?(' · '+v.name.replace(/\s*[\(\[].*$/,'')):'';
+  return (voiceKind==='man-uk' ? '🎙 Man (British)' : voiceKind==='man-us' ? '🎙 Man (American)' : '🎙 Woman')+nm;
+}
 function maleVoices(kind){
   const uk=kind!=='man-us';
-  return goodVoices().filter(isMale).sort((a,b)=>{
+  return goodVoices().filter(isMale).filter(v=>uk?/en[-_]GB/i.test(v.lang):/en[-_]US/i.test(v.lang)).sort((a,b)=>{
     const sc=v=>{ let x=voiceScore(v); const i=MALE_NAMES.findIndex(m=>v.name.startsWith(m)); if(i>=0) x+=30-i; const isUK=/en[-_]GB/i.test(v.lang); if(uk&&isUK) x+=100; if(!uk&&/en[-_]US/i.test(v.lang)) x+=100; return x; };
     return sc(b)-sc(a);
   });
 }
 function currentVoice(){
   const list=goodVoices(); if(!list.length) return null;
-  if(voiceKind!=='woman'){ const m=maleVoices(voiceKind); if(m.length) return m[0]; }
+  if(voiceKind!=='woman'){ const m=maleVoices(voiceKind); if(m.length) return m[0]; voiceKind='woman'; }
   else { const f=list.filter(v=>!isMale(v)); if(f.length) return f.find(v=>v.name===chosenVoiceName)||f[0]; }
   return list.find(v=>v.name===chosenVoiceName) || list[0];
 }
 function toggleVoiceKind(){
   let next=KIND_ORDER[(KIND_ORDER.indexOf(voiceKind)+1)%KIND_ORDER.length];
-  if(next!=='woman' && !maleVoices(next).length){ if(next==='man-us' && maleVoices('man-uk').length) next='man-uk'; else next='woman'; }
+  if(next==='man-us' && !maleVoices('man-us').length){ toast('No American man\'s voice on this device yet. Add Evan or Nathan in Settings > Accessibility > Read & Speak > Voices.'); next='man-uk'; }
+  if(next==='man-uk' && !maleVoices('man-uk').length) next='woman';
   voiceKind=next; try{ localStorage.setItem('wt_voice_kind',voiceKind); }catch(_){}
   const wasOn=speaking; stopSpeaking();
   document.querySelectorAll('.voice-kind').forEach(b=>b.textContent=voiceKindLabel());
   if(wasOn) setTimeout(toggleListen,250);
 }
-if(window.speechSynthesis){ speechSynthesis.getVoices(); }
+if(window.speechSynthesis){ speechSynthesis.getVoices(); try{ speechSynthesis.addEventListener('voiceschanged',()=>document.querySelectorAll('.voice-kind').forEach(b=>b.textContent=voiceKindLabel())); }catch(_){} }
 
 let speaking=false, speakSession=0;
 function setListenLabel(t){ document.querySelectorAll('.listen-btn').forEach(b=>b.textContent=t); }
