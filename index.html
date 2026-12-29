@@ -891,23 +891,25 @@ function goodVoices(){
 }
 const MALE_NAMES=['Arthur','Daniel','Oliver','Ryan','Gordon','Evan','Nathan','Tom','Aaron','Alex','Lee','Rishi','James','George','Guy','Google UK English Male','Fred'];
 const isMale=v=>/\bmale\b/i.test(v.name)&&!/female/i.test(v.name) || MALE_NAMES.some(m=>v.name.startsWith(m)&&m!=='Fred');
-let voiceKind='woman'; try{ voiceKind=localStorage.getItem('wt_voice_kind')==='man'?'man':'woman'; }catch(_){}
-function voiceKindLabel(){ return voiceKind==='man' ? '🎙 Voice: Man' : '🎙 Voice: Woman'; }
-function maleVoices(){
+let voiceKind='woman'; try{ const k=localStorage.getItem('wt_voice_kind'); voiceKind=(k==='man-us'||k==='man-uk')?k:(k==='man'?'man-uk':'woman'); }catch(_){}
+const KIND_ORDER=['woman','man-us','man-uk'];
+function voiceKindLabel(){ return voiceKind==='man-uk' ? '🎙 Voice: Man (British)' : voiceKind==='man-us' ? '🎙 Voice: Man (American)' : '🎙 Voice: Woman'; }
+function maleVoices(kind){
+  const uk=kind!=='man-us';
   return goodVoices().filter(isMale).sort((a,b)=>{
-    const sc=v=>{ let x=voiceScore(v); const i=MALE_NAMES.findIndex(m=>v.name.startsWith(m)); if(i>=0) x+=30-i; if(/en[-_]GB/i.test(v.lang)) x+=12; return x; };
+    const sc=v=>{ let x=voiceScore(v); const i=MALE_NAMES.findIndex(m=>v.name.startsWith(m)); if(i>=0) x+=30-i; const isUK=/en[-_]GB/i.test(v.lang); if(uk&&isUK) x+=100; if(!uk&&/en[-_]US/i.test(v.lang)) x+=100; return x; };
     return sc(b)-sc(a);
   });
 }
 function currentVoice(){
   const list=goodVoices(); if(!list.length) return null;
-  if(voiceKind==='man'){ const m=maleVoices(); if(m.length) return m[0]; }
+  if(voiceKind!=='woman'){ const m=maleVoices(voiceKind); if(m.length) return m[0]; }
   else { const f=list.filter(v=>!isMale(v)); if(f.length) return f.find(v=>v.name===chosenVoiceName)||f[0]; }
   return list.find(v=>v.name===chosenVoiceName) || list[0];
 }
 function toggleVoiceKind(){
-  const next=voiceKind==='man'?'woman':'man';
-  if(next==='man' && !maleVoices().length){ toast('No man\'s voice is installed on this device'); return; }
+  let next=KIND_ORDER[(KIND_ORDER.indexOf(voiceKind)+1)%KIND_ORDER.length];
+  if(next!=='woman' && !maleVoices(next).length){ if(next==='man-us' && maleVoices('man-uk').length) next='man-uk'; else next='woman'; }
   voiceKind=next; try{ localStorage.setItem('wt_voice_kind',voiceKind); }catch(_){}
   const wasOn=speaking; stopSpeaking();
   document.querySelectorAll('.voice-kind').forEach(b=>b.textContent=voiceKindLabel());
@@ -927,7 +929,7 @@ function toggleListen(){
   if(speaking){ stopSpeaking(); return; }
   const mine=++speakSession; speaking=true; setListenLabel('■ Stop');
   const voice=currentVoice();
-  const man=voiceKind==='man';
+  const man=voiceKind!=='woman';
   const queue=lastRun.entries.map(e=>`${e.name}. ${fullText(e)}`);
   if(lastRun.summary) queue.push(`The table's thread. ${lastRun.summary.replace(/^To carry with you:/m,'To carry with you.')}`);
   let i=0;
