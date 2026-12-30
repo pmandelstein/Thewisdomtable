@@ -62,8 +62,6 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .voice-row input::placeholder{color:var(--muted)}
 .voice-row input:focus{border-color:var(--gold)}
 .small-btn{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:10px 16px;font-size:.92rem;white-space:nowrap}
-select.voice-sel{font-family:inherit;max-width:100%;text-overflow:ellipsis}
-select.voice-sel option{color:#111;background:#fff}
 .count{font-size:.85rem;color:var(--muted);margin-top:10px}
 .actions{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
 .go{flex:1 1 200px;white-space:nowrap;background:var(--gold);color:var(--on-gold);border:none;border-radius:999px;padding:17px 22px;font-size:1.05rem;font-weight:600}
@@ -850,13 +848,13 @@ function renderAfter(){
 
   const after=el('div','after');
   const listen=el('button','small-btn listen-btn','▶ Listen'); listen.onclick=toggleListen;
-  const vk=el('select','small-btn voice-sel'); vk.setAttribute('aria-label','Choose a voice'); vk.onchange=()=>pickVoice(vk.value);
+  const vk=el('button','small-btn voice-kind',voiceBtnLabel()); vk.onclick=toggleVoice2;
   const again=el('button','small-btn','Same question, new voices'); again.onclick=()=>{
     const q=$('q').value; surpriseVoicesOnly(); $('q').value=q; convene(); };
   const fresh=el('button','small-btn','Ask something new'); fresh.onclick=()=>{ $('q').value=''; clearDraft(); window.scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>$('q').focus(),400); };
   const all=el('button','small-btn','↗ Share the whole table'); all.onclick=shareAll;
   if(lastRun && !lastRun.summary){ const sum=el('button','sum-btn','✦ Sum up the table'); sum.id='sumBtn'; sum.onclick=()=>summarize(lastRun,sum); after.append(sum); }
-  after.append(listen,vk,all,again,fresh); fillOneSelect(vk);
+  after.append(listen,vk,all,again,fresh);
   wrap.appendChild(after);
   const tip=el('div','tip-note'); tip.innerHTML='I built The Wisdom Table at 80 as a gift, and it costs a little each time someone sits down. If an answer moved you, a small tip helps keep the table set. <span class="tip-sig">&mdash; Paul</span><br><a class="tip-btn" href="https://ko-fi.com/wisdomtable" target="_blank" rel="noopener">☕ Help keep the table set</a>'; wrap.appendChild(tip);
   res.appendChild(wrap);
@@ -896,22 +894,18 @@ const isMale=v=>(/\bmale\b/i.test(v.name)&&!/female/i.test(v.name)) || MALE_NAME
 const ACCENTS={US:'American',GB:'British',AU:'Australian',IE:'Irish',IN:'Indian',ZA:'South African',CA:'Canadian'};
 function accentOf(v){ const m=/en[-_](\w+)/i.exec(v.lang||''); const c=m?m[1].toUpperCase():''; return ACCENTS[c]||c; }
 function cleanName(v){ return v.name.replace(/\s*[\(\[].*$/,''); }
+let voicePref='ava'; try{ voicePref=localStorage.getItem('wt_voice2')==='aaron'?'aaron':'ava'; }catch(_){}
 function currentVoice(){
   const list=goodVoices(); if(!list.length) return null;
-  return (chosenVoiceName && list.find(v=>v.name===chosenVoiceName)) || list[0];
-}
-function fillVoiceSelects(){ document.querySelectorAll('.voice-sel').forEach(fillOneSelect); }
-function fillOneSelect(sel){
-  const list=goodVoices();
-  {
-    sel.innerHTML='';
-    const auto=document.createElement('option'); auto.value=''; auto.textContent='🎙 Voice: automatic'; sel.appendChild(auto);
-    list.forEach(v=>{ const o=document.createElement('option'); o.value=v.name; o.textContent=`${cleanName(v)} · ${accentOf(v)}${/enhanced|premium/i.test(v.name)?' (HD)':''}`; sel.appendChild(o); });
-    sel.value=(chosenVoiceName && list.some(v=>v.name===chosenVoiceName)) ? chosenVoiceName : '';
+  if(voicePref==='aaron'){
+    return list.find(v=>/^Aaron/i.test(v.name)) || list.find(v=>isMale(v)&&/en[-_]US/i.test(v.lang)) || list.find(isMale) || list[0];
   }
+  return list.find(v=>/^Ava/i.test(v.name)) || list.find(v=>!isMale(v)&&/en[-_]US/i.test(v.lang)) || list.find(v=>!isMale(v)) || list[0];
 }
-function pickVoice(name){
-  chosenVoiceName=name||null; try{ if(name) localStorage.setItem('wt_voice',name); else localStorage.removeItem('wt_voice'); }catch(_){}
+function voiceBtnLabel(){ return voicePref==='aaron' ? '🎙 Voice: Aaron (man)' : '🎙 Voice: Ava (woman)'; }
+function fillVoiceSelects(){ document.querySelectorAll('.voice-kind').forEach(b=>b.textContent=voiceBtnLabel()); }
+function toggleVoice2(){
+  voicePref=voicePref==='aaron'?'ava':'aaron'; try{ localStorage.setItem('wt_voice2',voicePref); }catch(_){}
   const wasOn=speaking; stopSpeaking(); fillVoiceSelects();
   if(wasOn){ setTimeout(toggleListen,250); return; }
   const v=currentVoice(); if(!v||!window.speechSynthesis) return;
