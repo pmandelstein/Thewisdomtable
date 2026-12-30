@@ -62,6 +62,8 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .voice-row input::placeholder{color:var(--muted)}
 .voice-row input:focus{border-color:var(--gold)}
 .small-btn{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:10px 16px;font-size:.92rem;white-space:nowrap}
+select.voice-sel{font-family:inherit;max-width:100%;text-overflow:ellipsis}
+select.voice-sel option{color:#111;background:#fff}
 .count{font-size:.85rem;color:var(--muted);margin-top:10px}
 .actions{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
 .go{flex:1 1 200px;white-space:nowrap;background:var(--gold);color:var(--on-gold);border:none;border-radius:999px;padding:17px 22px;font-size:1.05rem;font-weight:600}
@@ -848,13 +850,13 @@ function renderAfter(){
 
   const after=el('div','after');
   const listen=el('button','small-btn listen-btn','▶ Listen'); listen.onclick=toggleListen;
-  const vk=el('button','small-btn voice-kind',voiceKindLabel()); vk.onclick=toggleVoiceKind;
+  const vk=el('select','small-btn voice-sel'); vk.setAttribute('aria-label','Choose a voice'); vk.onchange=()=>pickVoice(vk.value);
   const again=el('button','small-btn','Same question, new voices'); again.onclick=()=>{
     const q=$('q').value; surpriseVoicesOnly(); $('q').value=q; convene(); };
   const fresh=el('button','small-btn','Ask something new'); fresh.onclick=()=>{ $('q').value=''; clearDraft(); window.scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>$('q').focus(),400); };
   const all=el('button','small-btn','↗ Share the whole table'); all.onclick=shareAll;
   if(lastRun && !lastRun.summary){ const sum=el('button','sum-btn','✦ Sum up the table'); sum.id='sumBtn'; sum.onclick=()=>summarize(lastRun,sum); after.append(sum); }
-  after.append(listen,vk,all,again,fresh);
+  after.append(listen,vk,all,again,fresh); fillOneSelect(vk);
   wrap.appendChild(after);
   const tip=el('div','tip-note'); tip.innerHTML='I built The Wisdom Table at 80 as a gift, and it costs a little each time someone sits down. If an answer moved you, a small tip helps keep the table set. <span class="tip-sig">&mdash; Paul</span><br><a class="tip-btn" href="https://ko-fi.com/wisdomtable" target="_blank" rel="noopener">☕ Help keep the table set</a>'; wrap.appendChild(tip);
   res.appendChild(wrap);
@@ -889,37 +891,33 @@ function goodVoices(){
     .filter(v=>{ const k=v.name; if(seen.has(k)) return false; seen.add(k); return true; })
     .sort((a,b)=>voiceScore(b)-voiceScore(a));
 }
-const MALE_NAMES=['Arthur','Daniel','Oliver','Ryan','Gordon','Evan','Nathan','Tom','Aaron','Alex','Lee','Rishi','James','George','Guy','Google UK English Male','Fred'];
-const isMale=v=>/\bmale\b/i.test(v.name)&&!/female/i.test(v.name) || MALE_NAMES.some(m=>v.name.startsWith(m)&&m!=='Fred');
-let voiceKind='woman'; try{ const k=localStorage.getItem('wt_voice_kind'); voiceKind=(k==='man-us'||k==='man-uk')?k:(k==='man'?'man-uk':'woman'); }catch(_){}
-const KIND_ORDER=['woman','man-us','man-uk'];
-function voiceKindLabel(){
-  const v=currentVoice(); const nm=v?(' · '+v.name.replace(/\s*[\(\[].*$/,'')):'';
-  return (voiceKind==='man-uk' ? '🎙 Man (British)' : voiceKind==='man-us' ? '🎙 Man (American)' : '🎙 Woman')+nm;
-}
-function maleVoices(kind){
-  const uk=kind!=='man-us';
-  return goodVoices().filter(isMale).filter(v=>uk?/en[-_]GB/i.test(v.lang):/en[-_]US/i.test(v.lang)).sort((a,b)=>{
-    const sc=v=>{ let x=voiceScore(v); const i=MALE_NAMES.findIndex(m=>v.name.startsWith(m)); if(i>=0) x+=30-i; const isUK=/en[-_]GB/i.test(v.lang); if(uk&&isUK) x+=100; if(!uk&&/en[-_]US/i.test(v.lang)) x+=100; return x; };
-    return sc(b)-sc(a);
-  });
-}
+const MALE_NAMES=['Arthur','Daniel','Oliver','Ryan','Gordon','Evan','Nathan','Tom','Aaron','Alex','Lee','Rishi','James','George','Guy','Google UK English Male'];
+const isMale=v=>(/\bmale\b/i.test(v.name)&&!/female/i.test(v.name)) || MALE_NAMES.some(m=>v.name.startsWith(m));
+const ACCENTS={US:'American',GB:'British',AU:'Australian',IE:'Irish',IN:'Indian',ZA:'South African',CA:'Canadian'};
+function accentOf(v){ const m=/en[-_](\w+)/i.exec(v.lang||''); const c=m?m[1].toUpperCase():''; return ACCENTS[c]||c; }
+function cleanName(v){ return v.name.replace(/\s*[\(\[].*$/,''); }
 function currentVoice(){
   const list=goodVoices(); if(!list.length) return null;
-  if(voiceKind!=='woman'){ const m=maleVoices(voiceKind); if(m.length) return m[0]; voiceKind='woman'; }
-  else { const f=list.filter(v=>!isMale(v)); if(f.length) return f.find(v=>v.name===chosenVoiceName)||f[0]; }
-  return list.find(v=>v.name===chosenVoiceName) || list[0];
+  return (chosenVoiceName && list.find(v=>v.name===chosenVoiceName)) || list[0];
 }
-function toggleVoiceKind(){
-  let next=KIND_ORDER[(KIND_ORDER.indexOf(voiceKind)+1)%KIND_ORDER.length];
-  if(next==='man-us' && !maleVoices('man-us').length){ toast('No American man\'s voice on this device yet. Add Evan or Nathan in Settings > Accessibility > Read & Speak > Voices.'); next='man-uk'; }
-  if(next==='man-uk' && !maleVoices('man-uk').length) next='woman';
-  voiceKind=next; try{ localStorage.setItem('wt_voice_kind',voiceKind); }catch(_){}
-  const wasOn=speaking; stopSpeaking();
-  document.querySelectorAll('.voice-kind').forEach(b=>b.textContent=voiceKindLabel());
-  if(wasOn) setTimeout(toggleListen,250);
+function fillVoiceSelects(){ document.querySelectorAll('.voice-sel').forEach(fillOneSelect); }
+function fillOneSelect(sel){
+  const list=goodVoices();
+  {
+    sel.innerHTML='';
+    const auto=document.createElement('option'); auto.value=''; auto.textContent='🎙 Voice: automatic'; sel.appendChild(auto);
+    list.forEach(v=>{ const o=document.createElement('option'); o.value=v.name; o.textContent=`${cleanName(v)} · ${accentOf(v)}${/enhanced|premium/i.test(v.name)?' (HD)':''}`; sel.appendChild(o); });
+    sel.value=(chosenVoiceName && list.some(v=>v.name===chosenVoiceName)) ? chosenVoiceName : '';
+  }
 }
-if(window.speechSynthesis){ speechSynthesis.getVoices(); try{ speechSynthesis.addEventListener('voiceschanged',()=>document.querySelectorAll('.voice-kind').forEach(b=>b.textContent=voiceKindLabel())); }catch(_){} }
+function pickVoice(name){
+  chosenVoiceName=name||null; try{ if(name) localStorage.setItem('wt_voice',name); else localStorage.removeItem('wt_voice'); }catch(_){}
+  const wasOn=speaking; stopSpeaking(); fillVoiceSelects();
+  if(wasOn){ setTimeout(toggleListen,250); return; }
+  const v=currentVoice(); if(!v||!window.speechSynthesis) return;
+  const u=new SpeechSynthesisUtterance('Welcome to the table.'); u.voice=v; u.lang=v.lang; u.rate=.9; setTimeout(()=>speechSynthesis.speak(u),200);
+}
+if(window.speechSynthesis){ speechSynthesis.getVoices(); try{ speechSynthesis.addEventListener('voiceschanged',fillVoiceSelects); }catch(_){} }
 
 let speaking=false, speakSession=0;
 function setListenLabel(t){ document.querySelectorAll('.listen-btn').forEach(b=>b.textContent=t); }
@@ -933,7 +931,7 @@ function toggleListen(){
   if(speaking){ stopSpeaking(); return; }
   const mine=++speakSession; speaking=true; setListenLabel('■ Stop');
   const voice=currentVoice();
-  const man=voiceKind!=='woman';
+  const man=!!(voice&&isMale(voice));
   const queue=lastRun.entries.map(e=>`${e.name}. ${fullText(e)}`);
   if(lastRun.summary) queue.push(`The table's thread. ${lastRun.summary.replace(/^To carry with you:/m,'To carry with you.')}`);
   let i=0;
